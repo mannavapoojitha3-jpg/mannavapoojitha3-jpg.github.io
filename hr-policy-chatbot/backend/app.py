@@ -105,7 +105,11 @@ def ask(body: Question):
     if not sections:
         return {"answer": "I couldn't find that in the HR policies. Please contact the HR team.", "sources": []}
     sources = [f'{s["policy"]} - {s["heading"]}' for s in sections]
-    llm_answer = ask_llm(body.question, sections)
+    try:
+        llm_answer = ask_llm(body.question, sections)
+    except Exception as exc:  # bad key, wrong model, no credits, network error...
+        print(f"LLM call failed: {exc}")
+        return {"answer": sections[0]["text"], "sources": sources[:1], "llm_error": str(exc)}
     if llm_answer:
         return {"answer": llm_answer, "sources": sources}
     return {"answer": sections[0]["text"], "sources": sources[:1]}
