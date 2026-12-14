@@ -1,0 +1,60 @@
+{
+  "company": "Sample Company (demo data)",
+  "policies": [
+    {
+      "id": "leave",
+      "title": "Leave Policy",
+      "sections": [
+        {"heading": "Annual leave", "text": "Employees get 20 days of annual leave per calendar year. Up to 5 unused days can be carried forward to the next year. Apply at least 3 working days in advance through the HR portal."},
+        {"heading": "Sick leave", "text": "Employees get 10 days of sick leave per year. A doctor's note is required for sick leave longer than 2 consecutive days."}
+      ]
+    },
+    {
+      "id": "wfh",
+      "title": "Work From Home Policy",
+      "sections": [
+        {"heading": "Eligibility", "text": "Employees may work from home up to 2 days per week with manager approval."},
+        {"heading": "Working hours", "text": "Core hours are 11:00 AM to 4:00 PM. Employees must be reachable during core hours, whether in the office or working remotely. Use the company laptop for all work."}
+      ]
+    },
+    {
+      "id": "expenses",
+      "title": "Expense Reimbursement Policy",
+      "sections": [
+        {"heading": "Claims", "text": "Submit expense claims within 30 days of the expense, with original receipts attached, through the expense portal."},
+        {"heading": "Travel", "text": "Business travel needs manager pre-approval. Meal expenses are reimbursed up to INR 500 per day for domestic travel."}
+      ]
+    },
+    {
+      "id": "holidays",
+      "title": "Holiday Policy",
+      "sections": [
+        {"heading": "Public holidays", "text": "Employees get 10 public holidays per calendar year. The holiday list is published on the HR portal at the start of each year."},
+        {"heading": "Optional holidays", "text": "Employees get 2 optional holidays per year, which they can choose from the approved list."}
+      ]
+    },
+    {
+      "id": "probation",
+      "title": "Probation and Notice Period",
+      "sections": [
+        {"heading": "Probation", "text": "The probation period is 6 months. The confirmation review takes place at the end of month 6."},
+        {"heading": "Notice period", "text": "After confirmation, the notice period is 30 days for either party to resign."}
+      ]
+    },
+    {
+      "id": "attendance",
+      "title": "Attendance and Working Hours",
+      "sections": [
+        {"heading": "Working hours", "text": "The standard working day is 9 hours and the standard working week is 45 hours."},
+        {"heading": "Late arrival", "text": "Arrivals after 10:15 AM are logged as late. Three late arrivals in a month are reported to the manager."}
+      ]
+    },
+    {
+      "id": "pf",
+      "title": "Provident Fund",
+      "sections": [
+        {"heading": "Contribution", "text": "Both the employee and the employer contribute 12% of basic salary to the provident fund each month."}
+      ]
+    }
+  ]
+}
