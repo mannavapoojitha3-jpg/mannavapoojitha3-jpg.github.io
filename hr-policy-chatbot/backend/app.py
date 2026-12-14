@@ -99,6 +99,11 @@ class Question(BaseModel):
     question: str
 
 
+@app.get("/health")
+def health():
+    return {"status": "ok", "llm_configured": bool(os.getenv("LLM_API_KEY"))}
+
+
 @app.post("/ask")
 def ask(body: Question):
     sections = retrieve(body.question)

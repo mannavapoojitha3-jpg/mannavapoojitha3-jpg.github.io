@@ -5,34 +5,58 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HR Policy Chatbot (Demo)</title>
 <style>
-  :root { --bg:#faf6f0; --card:#fefcf8; --text:#2e2118; --text2:#6b5242; --accent:#c4765a; --border:#e6d9c8; --user:#c4765a; --bot:#f3ebe0; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#14110e; --card:#1d1814; --text:#f3ebe0; --text2:#c9b8a6; --accent:#e0a27f; --border:#3a2f27; --user:#e0a27f; --bot:#2a221c; } }
+  :root { --bg:#faf6f0; --card:#fefcf8; --text:#2e2118; --text2:#6b5242; --accent:#c4765a; --border:#e6d9c8; --user:#c4765a; --bot:#f3ebe0; --ok:#4f7a5a; --warn:#b06248; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#14110e; --card:#1d1814; --text:#f3ebe0; --text2:#c9b8a6; --accent:#e0a27f; --border:#3a2f27; --user:#e0a27f; --bot:#2a221c; --ok:#9bbfa9; --warn:#e0a27f; } }
+  * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 40px; }
-  header h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  header p { margin: 0 0 18px; color: var(--text2); font-size: .92rem; line-height: 1.5; }
-  .chat { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; height: 60vh; min-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-  .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.5; font-size: .95rem; white-space: pre-wrap; }
+  header h1 { font-size: 1.5rem; margin: 0 0 4px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .tag { font-size:.7rem; color:#fff; background:var(--accent); padding:3px 8px; border-radius:999px; font-weight:600; letter-spacing:.04em; }
+  header p { margin: 0 0 16px; color: var(--text2); font-size: .92rem; line-height: 1.5; }
+
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; font-size:.88rem; }
+  .toggle { display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; }
+  .toggle input { width:18px; height:18px; accent-color: var(--accent); cursor:pointer; }
+  .panel input[type="text"] { flex:1; min-width:180px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:.85rem; }
+  .status { font-size:.8rem; color:var(--text2); }
+  .status.ok { color: var(--ok); font-weight:600; }
+  .status.off { color: var(--warn); font-weight:600; }
+
+  .chat { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; height: 56vh; min-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.5; font-size: .95rem; white-space: pre-wrap; word-wrap: break-word; }
   .msg.user { align-self: flex-end; background: var(--user); color: #fff; border-bottom-right-radius: 4px; }
   .msg.bot { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 4px; }
-  .source { display:block; margin-top:8px; font-size:.8rem; color: var(--text2); }
+  .msg .meta { display:block; margin-top:8px; font-size:.8rem; color: var(--text2); line-height:1.4; }
+  .msg .meta b { color: var(--text); }
+  .msg .err { display:block; margin-top:6px; font-size:.78rem; color: var(--warn); }
+  .typing span { display:inline-block; width:6px; height:6px; margin:0 2px; border-radius:50%; background:var(--text2); animation: blink 1.2s infinite; }
+  .typing span:nth-child(2){animation-delay:.2s} .typing span:nth-child(3){animation-delay:.4s}
+  @keyframes blink { 0%,80%,100%{opacity:.25} 40%{opacity:1} }
+
   .suggest { display:flex; flex-wrap:wrap; gap:8px; margin: 14px 0; }
   .suggest button { border:1px solid var(--border); background: var(--card); color: var(--text); padding: 6px 12px; border-radius: 999px; font-size: .85rem; cursor: pointer; }
   .suggest button:hover { border-color: var(--accent); }
   form { display:flex; gap:8px; margin-top: 12px; }
-  input { flex:1; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: .95rem; }
-  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  form input { flex:1; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: .95rem; min-width:0; }
+  form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   button.send { padding: 0 18px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+  button.send:disabled { opacity:.6; cursor:wait; }
   .note { margin-top: 14px; font-size: .8rem; color: var(--text2); line-height: 1.5; }
-  @media (max-width: 480px) { .msg { max-width: 95%; } }
+  @media (max-width: 480px) { .msg { max-width: 95%; } .panel input[type="text"] { min-width:0; width:100%; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>HR Policy Chatbot <span style="font-size:.8rem;color:var(--accent);font-weight:600">DEMO</span></h1>
-    <p>Ask a question about leave, work from home, expenses, holidays, probation, attendance or provident fund. Answers come from sample HR policies and cite the section they came from.</p>
+    <h1>HR Policy Chatbot <span class="tag">DEMO</span></h1>
+    <p>Ask about leave, work from home, expenses, holidays, probation, attendance or provident fund. Answers come from sample HR policies and cite the section they came from.</p>
   </header>
+
+  <div class="panel">
+    <label class="toggle"><input type="checkbox" id="useAi"> Use AI backend</label>
+    <input type="text" id="apiUrl" value="http://127.0.0.1:8000" aria-label="Backend URL">
+    <span id="status" class="status">Checking backend…</span>
+  </div>
 
   <div id="chat" class="chat" aria-live="polite"></div>
 
@@ -40,10 +64,10 @@
 
   <form id="form" autocomplete="off">
     <input id="q" type="text" placeholder="e.g. How many annual leave days do I get?" aria-label="Your question" required>
-    <button class="send" type="submit">Ask</button>
+    <button class="send" id="send" type="submit">Ask</button>
   </form>
 
-  <p class="note">This demo uses sample policy text and keyword retrieval. It does not call a language model, and it does not use any company's real policies.</p>
+  <p class="note">Sample policy text only; this is not any company's real policy. Without the AI backend, answers come from keyword matching. With it running and a model key set, the model writes the answer from the matching sections. Start the backend with the instructions in the README.</p>
 </div>
 
 <script src="search.js"></script>
@@ -52,41 +76,112 @@
   const chat = document.getElementById('chat');
   const form = document.getElementById('form');
   const input = document.getElementById('q');
+  const sendBtn = document.getElementById('send');
   const suggest = document.getElementById('suggest');
+  const useAi = document.getElementById('useAi');
+  const apiUrl = document.getElementById('apiUrl');
+  const statusEl = document.getElementById('status');
 
   let index = null;
   try {
     const res = await fetch('policies.json');
-    const data = await res.json();
-    index = HRSearch.buildIndex(data);
+    index = HRSearch.buildIndex(await res.json());
   } catch (e) {
     addMsg('bot', 'Could not load the policy data. Please refresh the page.');
     return;
   }
 
-  function addMsg(role, text, source) {
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    statusEl.className = 'status ' + (cls || '');
+  }
+
+  async function checkBackend() {
+    const base = apiUrl.value.replace(/\/+$/, '');
+    try {
+      const r = await fetch(base + '/health', { cache: 'no-store' });
+      if (!r.ok) throw new Error('bad status');
+      setStatus('Backend online', 'ok');
+      return true;
+    } catch (e) {
+      setStatus('Backend offline (local mode)', 'off');
+      return false;
+    }
+  }
+
+  function addMsg(role, text, meta, errText) {
     const div = document.createElement('div');
     div.className = 'msg ' + role;
     div.textContent = text;
-    if (source) {
-      const s = document.createElement('span');
-      s.className = 'source';
-      s.textContent = 'Source: ' + source;
-      div.appendChild(s);
+    if (meta) {
+      const m = document.createElement('span');
+      m.className = 'meta';
+      m.textContent = meta;
+      div.appendChild(m);
+    }
+    if (errText) {
+      const e = document.createElement('span');
+      e.className = 'err';
+      e.textContent = 'AI model error, showing policy text instead: ' + errText;
+      div.appendChild(e);
     }
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
+    return div;
   }
 
-  function answer(question) {
-    addMsg('user', question);
+  function showTyping() {
+    const d = document.createElement('div');
+    d.className = 'msg bot typing';
+    d.innerHTML = '<span></span><span></span><span></span>';
+    chat.appendChild(d);
+    chat.scrollTop = chat.scrollHeight;
+    return d;
+  }
+
+  function localAnswer(question) {
     const hits = HRSearch.search(index, question, 1);
     if (!hits.length) {
-      addMsg('bot', "I couldn't find that in the HR policies. Try asking about leave, work from home, expenses, holidays, probation, attendance or provident fund, or contact the HR team.");
-      return;
+      return { text: "I couldn't find that in the HR policies. Try asking about leave, work from home, expenses, holidays, probation, attendance or provident fund, or contact the HR team.", sources: [] };
     }
     const top = hits[0].chunk;
-    addMsg('bot', top.text, top.policy + ' — ' + top.heading);
+    return { text: top.text, sources: [top.policy + ' — ' + top.heading] };
+  }
+
+  async function aiAnswer(question) {
+    const base = apiUrl.value.replace(/\/+$/, '');
+    const r = await fetch(base + '/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question })
+    });
+    if (!r.ok) throw new Error('Server returned ' + r.status);
+    return r.json();
+  }
+
+  async function answer(question) {
+    addMsg('user', question);
+    sendBtn.disabled = true;
+    const typing = showTyping();
+    try {
+      if (useAi.checked) {
+        const data = await aiAnswer(question);
+        typing.remove();
+        const meta = data.sources && data.sources.length ? 'Sources: ' + data.sources.join('; ') : '';
+        addMsg('bot', data.answer, meta, data.llm_error ? data.llm_error : '');
+      } else {
+        typing.remove();
+        const a = localAnswer(question);
+        addMsg('bot', a.text, a.sources.length ? 'Source: ' + a.sources[0] : '');
+      }
+    } catch (e) {
+      typing.remove();
+      const a = localAnswer(question);
+      addMsg('bot', a.text, (a.sources.length ? 'Source: ' + a.sources[0] : ''), 'backend not reachable (' + e.message + ')');
+    } finally {
+      sendBtn.disabled = false;
+      input.focus();
+    }
   }
 
   const examples = [
@@ -108,10 +203,22 @@
     e.preventDefault();
     const q = input.value.trim();
     if (!q) return;
-    answer(q);
     input.value = '';
+    answer(q);
   });
 
+  useAi.addEventListener('change', async () => {
+    if (useAi.checked) {
+      const ok = await checkBackend();
+      if (!ok) useAi.checked = false;
+    } else {
+      setStatus('Local mode (keyword search)', '');
+    }
+  });
+  apiUrl.addEventListener('change', checkBackend);
+
+  await checkBackend();
+  setStatus(statusEl.textContent, statusEl.className.replace('status ', '') || '');
   addMsg('bot', 'Hi! Ask me a question about the HR policies. For example: "How many annual leave days do I get?"');
 })();
 </script>
