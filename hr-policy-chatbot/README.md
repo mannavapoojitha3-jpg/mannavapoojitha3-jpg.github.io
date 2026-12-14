@@ -44,3 +44,13 @@ export LLM_MODEL=gpt-4o-mini
 - `index.html`, `search.js`: browser demo
 - `policies.json`: sample policy data (edit to use your own text)
 - `backend/app.py`: FastAPI API with optional LLM answers
+
+## Deploy the API (Render, free tier)
+
+1. Go to render.com, sign in with GitHub, and click **New +** → **Blueprint**.
+2. Choose this repository. Render reads `hr-policy-chatbot/render.yaml`.
+3. When asked for `LLM_API_KEY`, paste your OpenRouter key. Keep it secret.
+4. Deploy. When it is live, copy the service URL (for example `https://hr-policy-chatbot-api.onrender.com`).
+5. On the demo page, tick **Use AI backend** and paste that URL into the backend URL box.
+
+The free tier sleeps after inactivity, so the first question may take about a minute.
