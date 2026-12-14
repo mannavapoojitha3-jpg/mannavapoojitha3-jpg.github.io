@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube RAG Assistant (Demo)</title>
+<style>
+  :root { --bg:#faf6f0; --card:#fefcf8; --text:#2e2118; --text2:#6b5242; --accent:#c4765a; --border:#e6d9c8; --soft:#f3ebe0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#14110e; --card:#1d1814; --text:#f3ebe0; --text2:#c9b8a6; --accent:#e0a27f; --border:#3a2f27; --soft:#2a221c; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .tag { font-size:.7rem; color:#fff; background:var(--accent); padding:3px 8px; border-radius:999px; font-weight:600; letter-spacing:.04em; }
+  .intro { margin: 0 0 18px; color: var(--text2); font-size: .92rem; line-height: 1.5; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 1rem; margin: 0 0 8px; }
+  textarea, input[type="text"] { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); font: inherit; font-size:.92rem; }
+  textarea { min-height: 170px; resize: vertical; line-height:1.5; }
+  .row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  button { padding: 10px 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; font-size:.92rem; }
+  button.ghost { background: transparent; color: var(--accent); border:1px solid var(--border); }
+  button.tab { background: var(--soft); color: var(--text); }
+  button.tab.on { background: var(--accent); color:#fff; }
+  .status { font-size:.82rem; color:var(--text2); margin-top:8px; }
+  .answer { background: var(--soft); border-radius: 12px; padding: 12px 14px; line-height:1.55; font-size:.95rem; margin-top:12px; }
+  .quiz { margin-top:12px; padding:12px 14px; border:1px solid var(--border); border-radius:12px; }
+  .quiz p { margin:0 0 8px; line-height:1.5; }
+  .quiz .ans { display:none; color:var(--accent); font-weight:600; margin-top:6px; }
+  .quiz.show .ans { display:block; }
+  .note { font-size:.8rem; color:var(--text2); line-height:1.5; margin-top:16px; }
+  input.ask { flex:1; min-width:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>YouTube RAG Assistant <span class="tag">DEMO</span></h1>
+  <p class="intro">Paste a video transcript, then ask questions about the video, get a short summary, or practice with quiz questions. YouTube does not allow web pages to read transcripts directly, so you paste the text yourself.</p>
+
+  <div class="card">
+    <h2>1. Transcript</h2>
+    <textarea id="transcript" aria-label="Transcript"></textarea>
+    <div class="row"><button id="process">Process transcript</button><button class="ghost" id="sample">Load sample</button></div>
+    <div class="status" id="status">Not processed yet.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. What do you want?</h2>
+    <div class="row">
+      <button class="tab on" data-mode="ask">Ask</button>
+      <button class="tab" data-mode="summary">Summary</button>
+      <button class="tab" data-mode="quiz">Quiz</button>
+    </div>
+    <div id="askBox" class="row">
+      <input type="text" class="ask" id="q" placeholder="e.g. What does the speaker say about chunking?">
+      <button id="ask">Ask</button>
+    </div>
+    <div id="output"></div>
+  </div>
+
+  <p class="note">Demo: answers come from TF-IDF retrieval over the transcript, and the summary and quiz are built from its sentences. No language model is called. The production version described on the portfolio uses LangChain, LangGraph, FAISS and an LLM.</p>
+</div>
+
+<script src="search.js"></script>
+<script>
+(function () {
+  const SAMPLE = `Welcome back. Today we look at retrieval-augmented generation, usually called RAG. A language model answers from what it learned in training, so it can be out of date or make things up. RAG fixes this by looking up relevant text first and giving that text to the model.
+
+The first step is chunking. We split long documents into pieces of a few hundred words, so each piece is small enough to search and to fit in the model's context window. Overlap between chunks helps keep sentences that cross a boundary.
+
+Next we create embeddings. An embedding model turns each chunk into a vector of numbers, and similar meanings end up close together. Those vectors are stored in an index such as FAISS, which can find the nearest chunks to a question very quickly.
+
+When a user asks something, we embed the question, retrieve the top few chunks, and pass them to the model with instructions to answer only from those chunks. Citing the chunk used for each answer makes the result easy to check.
+
+Finally, we can extend the pipeline with an agent. A LangGraph workflow can decide whether a question needs retrieval, route it to a summary or quiz step, and stop when the answer is good enough. That is the pattern we will build in the next video.`;
+
+  const transcriptEl = document.getElementById('transcript');
+  const statusEl = document.getElementById('status');
+  const outEl = document.getElementById('output');
+  const qEl = document.getElementById('q');
+  const askBox = document.getElementById('askBox');
+  let mode = 'ask';
+  let index = null;
+  let sentences = [];
+
+  function splitSentences(text) {
+    return text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 20);
+  }
+
+  function chunkSentences(sents, size) {
+    const out = [];
+    for (let i = 0; i < sents.length; i += size) out.push(sents.slice(i, i + size).join(' '));
+    return out;
+  }
+
+  function processTranscript() {
+    sentences = splitSentences(transcriptEl.value);
+    if (!sentences.length) { statusEl.textContent = 'Paste a transcript first.'; index = null; return; }
+    const chunks = chunkSentences(sentences, 3);
+    const data = { policies: [{ title: 'Transcript', sections: chunks.map((c, i) => ({ heading: 'Part ' + (i + 1), text: c })) }] };
+    index = HRSearch.buildIndex(data);
+    statusEl.textContent = 'Processed ' + sentences.length + ' sentences in ' + chunks.length + ' parts.';
+    render();
+  }
+
+  function ensure() {
+    if (!index) processTranscript();
+    return !!index;
+  }
+
+  function askQuestion() {
+    if (!ensure()) return;
+    const q = qEl.value.trim();
+    if (!q) return;
+    const hits = HRSearch.search(index, q, 2);
+    outEl.innerHTML = '';
+    if (!hits.length) { outEl.innerHTML = '<div class="answer">The transcript does not seem to cover that.</div>'; return; }
+    const div = document.createElement('div');
+    div.className = 'answer';
+    div.textContent = hits[0].chunk.text;
+    const src = document.createElement('div');
+    src.style.cssText = 'font-size:.8rem;color:var(--text2);margin-top:8px;';
+    src.textContent = 'Source: ' + hits[0].chunk.heading + ' of the transcript';
+    div.appendChild(src);
+    outEl.appendChild(div);
+  }
+
+  function summary() {
+    if (!ensure()) return;
+    const tokens = s => HRSearch.tokenize(s);
+    const df = {};
+    sentences.forEach(s => new Set(tokens(s)).forEach(t => { df[t] = (df[t] || 0) + 1; }));
+    const N = sentences.length;
+    const scored = sentences.map((s, i) => {
+      const toks = tokens(s);
+      const score = toks.reduce((sum, t) => sum + Math.log(1 + N / (df[t] || 1)), 0) / Math.sqrt(toks.length || 1);
+      return { i, s, score };
+    });
+    const top = scored.slice().sort((a, b) => b.score - a.score).slice(0, Math.min(4, sentences.length)).sort((a, b) => a.i - b.i);
+    outEl.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'answer';
+    div.textContent = top.map(t => t.s).join(' ');
+    outEl.appendChild(div);
+  }
+
+  function quiz() {
+    if (!ensure()) return;
+    const tokens = s => HRSearch.tokenize(s);
+    const df = {};
+    sentences.forEach(s => new Set(tokens(s)).forEach(t => { df[t] = (df[t] || 0) + 1; }));
+    const N = sentences.length;
+    const picks = [];
+    sentences.forEach(s => {
+      const words = (s.match(/[A-Za-z][A-Za-z-]+/g) || []).filter(w => w.length >= 6);
+      let best = null, bestScore = -1;
+      words.forEach(w => {
+        const t = w.toLowerCase();
+        if (HRSearch.tokenize(t).length === 0) return;
+        const score = Math.log(1 + N / (df[t] || 1));
+        if (score > bestScore) { bestScore = score; best = w; }
+      });
+      if (best) picks.push({ s, word: best });
+    });
+    const chosen = picks.slice(0, 4);
+    outEl.innerHTML = '';
+    if (!chosen.length) { outEl.innerHTML = '<div class="answer">Not enough content to make questions.</div>'; return; }
+    chosen.forEach((p, n) => {
+      const box = document.createElement('div');
+      box.className = 'quiz';
+      const re = new RegExp('\\b' + p.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+      const q = document.createElement('p');
+      q.textContent = 'Q' + (n + 1) + '. ' + p.s.replace(re, '_____');
+      const btn = document.createElement('button');
+      btn.className = 'ghost';
+      btn.textContent = 'Show answer';
+      const a = document.createElement('div');
+      a.className = 'ans';
+      a.textContent = 'Answer: ' + p.word;
+      btn.onclick = () => box.classList.toggle('show');
+      box.append(q, btn, a);
+      outEl.appendChild(box);
+    });
+  }
+
+  function render() {
+    askBox.style.display = mode === 'ask' ? 'flex' : 'none';
+    outEl.innerHTML = '';
+    if (!ensure()) return;
+    if (mode === 'summary') summary();
+    if (mode === 'quiz') quiz();
+  }
+
+  document.querySelectorAll('button.tab').forEach(b => b.onclick = () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll('button.tab').forEach(x => x.classList.toggle('on', x === b));
+    render();
+  });
+  document.getElementById('process').onclick = processTranscript;
+  document.getElementById('sample').onclick = () => { transcriptEl.value = SAMPLE; processTranscript(); };
+  document.getElementById('ask').onclick = () => { if (mode === 'ask') askQuestion(); };
+  qEl.addEventListener('keydown', e => { if (e.key === 'Enter') askQuestion(); });
+
+  transcriptEl.value = SAMPLE;
+  processTranscript();
+  mode = 'ask';
+  render();
+})();
+</script>
+</body>
+</html>

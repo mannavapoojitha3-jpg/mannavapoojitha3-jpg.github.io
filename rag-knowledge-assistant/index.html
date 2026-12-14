@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Knowledge Assistant (Demo)</title>
+<style>
+  :root { --bg:#faf6f0; --card:#fefcf8; --text:#2e2118; --text2:#6b5242; --accent:#c4765a; --border:#e6d9c8; --soft:#f3ebe0; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#14110e; --card:#1d1814; --text:#f3ebe0; --text2:#c9b8a6; --accent:#e0a27f; --border:#3a2f27; --soft:#2a221c; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .tag { font-size:.7rem; color:#fff; background:var(--accent); padding:3px 8px; border-radius:999px; font-weight:600; letter-spacing:.04em; }
+  .intro { margin: 0 0 18px; color: var(--text2); font-size: .92rem; line-height: 1.5; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  h2 { font-size: 1rem; margin: 0 0 8px; }
+  textarea, input[type="text"] { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); font: inherit; font-size:.92rem; }
+  textarea { min-height: 150px; resize: vertical; line-height:1.5; }
+  .row { display:flex; gap:8px; margin-top:10px; }
+  button { padding: 10px 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; font-size:.92rem; }
+  button.ghost { background: transparent; color: var(--accent); border:1px solid var(--border); }
+  .status { font-size:.82rem; color:var(--text2); margin-top:8px; }
+  .result { margin-top: 12px; }
+  .answer { background: var(--soft); border-radius: 12px; padding: 12px 14px; line-height:1.55; font-size:.95rem; }
+  .chunk { border-left: 3px solid var(--accent); padding: 8px 12px; margin-top:10px; background: var(--bg); border-radius: 8px; font-size:.88rem; line-height:1.5; }
+  .chunk .src { display:block; font-size:.78rem; color:var(--text2); margin-top:4px; }
+  .note { font-size:.8rem; color:var(--text2); line-height:1.5; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>RAG Knowledge Assistant <span class="tag">DEMO</span></h1>
+  <p class="intro">Paste your documents, then ask questions. The assistant splits the text into chunks, finds the chunks most relevant to your question, and shows them with their sources.</p>
+
+  <div class="card">
+    <h2>1. Documents</h2>
+    <textarea id="docs" aria-label="Documents"></textarea>
+    <div class="row"><button id="index">Index documents</button><button class="ghost" id="sample">Load sample</button></div>
+    <div class="status" id="status">Not indexed yet.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. Ask a question</h2>
+    <div class="row"><input type="text" id="q" placeholder="e.g. How is the nightly pipeline scheduled?"><button id="ask">Ask</button></div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <p class="note">Demo: retrieval runs in your browser with TF-IDF scoring. No language model is called. The production version described on the portfolio uses LlamaIndex, FAISS and an LLM.</p>
+</div>
+
+<script src="search.js"></script>
+<script>
+(function () {
+  const SAMPLE = `Nightly data pipeline: The ingestion job runs every night at 01:00 UTC. It pulls raw CSV files from the landing bucket, validates the schema, and writes cleaned tables to the warehouse. Failed runs are retried three times before an alert is sent to the on-call channel.
+
+Data retention: Raw files are kept for 30 days. Cleaned tables are kept for two years. Personal data is removed from all tables within 30 days of a deletion request.
+
+Access control: Analysts get read-only access to the warehouse. Only the data engineering team can change pipeline code. All access requests are approved by the team lead and logged.
+
+Monitoring: Each pipeline run publishes its row counts and duration to the metrics dashboard. A run that takes more than 90 minutes is flagged as slow. Dashboards are reviewed every Monday.
+
+Cost control: Storage lifecycle rules move raw files to cheaper storage after 7 days. Serverless jobs are limited to 15 minutes of runtime per invocation, so long jobs are split into smaller batches.`;
+
+  const docsEl = document.getElementById('docs');
+  const statusEl = document.getElementById('status');
+  const resultEl = document.getElementById('result');
+  const qEl = document.getElementById('q');
+  let index = null;
+
+  function chunkText(text) {
+    const paras = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+    const chunks = [];
+    paras.forEach(p => {
+      if (p.length <= 420) { chunks.push(p); return; }
+      let cur = '';
+      p.split(/(?<=[.!?])\s+/).forEach(s => {
+        if ((cur + ' ' + s).trim().length > 380 && cur) { chunks.push(cur.trim()); cur = s; }
+        else cur = (cur + ' ' + s);
+      });
+      if (cur.trim()) chunks.push(cur.trim());
+    });
+    return chunks;
+  }
+
+  function indexDocs() {
+    const chunks = chunkText(docsEl.value);
+    if (!chunks.length) { statusEl.textContent = 'Paste some text first.'; index = null; return; }
+    const data = { policies: [{ title: 'Your documents', sections: chunks.map((c, i) => ({ heading: 'Chunk ' + (i + 1), text: c })) }] };
+    index = HRSearch.buildIndex(data);
+    statusEl.textContent = 'Indexed ' + chunks.length + ' chunks.';
+  }
+
+  function ask() {
+    const q = qEl.value.trim();
+    if (!q) return;
+    if (!index) indexDocs();
+    if (!index) return;
+    const hits = HRSearch.search(index, q, 3);
+    if (!hits.length) {
+      resultEl.innerHTML = '<div class="answer">No relevant passage found in these documents.</div>';
+      return;
+    }
+    const best = hits[0].chunk.text;
+    let html = '<div class="answer"></div>';
+    resultEl.innerHTML = html;
+    resultEl.querySelector('.answer').textContent = best;
+    hits.forEach(h => {
+      const d = document.createElement('div');
+      d.className = 'chunk';
+      d.textContent = h.chunk.text;
+      const s = document.createElement('span');
+      s.className = 'src';
+      s.textContent = 'Source: ' + h.chunk.heading + ' (relevance ' + h.score.toFixed(2) + ')';
+      d.appendChild(s);
+      resultEl.appendChild(d);
+    });
+  }
+
+  document.getElementById('index').onclick = indexDocs;
+  document.getElementById('sample').onclick = () => { docsEl.value = SAMPLE; indexDocs(); };
+  document.getElementById('ask').onclick = ask;
+  qEl.addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+  docsEl.value = SAMPLE;
+  indexDocs();
+})();
+</script>
+</body>
+</html>
