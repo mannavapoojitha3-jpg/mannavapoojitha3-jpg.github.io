@@ -14,13 +14,6 @@
   .tag { font-size:.7rem; color:#fff; background:var(--accent); padding:3px 8px; border-radius:999px; font-weight:600; letter-spacing:.04em; }
   header p { margin: 0 0 16px; color: var(--text2); font-size: .92rem; line-height: 1.5; }
 
-  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; font-size:.88rem; }
-  .toggle { display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600; }
-  .toggle input { width:18px; height:18px; accent-color: var(--accent); cursor:pointer; }
-  .panel input[type="text"] { flex:1; min-width:180px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:.85rem; }
-  .status { font-size:.8rem; color:var(--text2); }
-  .status.ok { color: var(--ok); font-weight:600; }
-  .status.off { color: var(--warn); font-weight:600; }
 
   .chat { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; height: 56vh; min-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
   .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.5; font-size: .95rem; white-space: pre-wrap; word-wrap: break-word; }
@@ -42,7 +35,7 @@
   button.send { padding: 0 18px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
   button.send:disabled { opacity:.6; cursor:wait; }
   .note { margin-top: 14px; font-size: .8rem; color: var(--text2); line-height: 1.5; }
-  @media (max-width: 480px) { .msg { max-width: 95%; } .panel input[type="text"] { min-width:0; width:100%; } }
+  @media (max-width: 480px) { .msg { max-width: 95%; } }
 </style>
 </head>
 <body>
@@ -52,11 +45,6 @@
     <p>Ask about leave, work from home, expenses, holidays, probation, attendance or provident fund. Answers come from sample HR policies and cite the section they came from.</p>
   </header>
 
-  <div class="panel">
-    <label class="toggle"><input type="checkbox" id="useAi"> Use AI backend</label>
-    <input type="text" id="apiUrl" value="http://127.0.0.1:8000" aria-label="Backend URL">
-    <span id="status" class="status">Checking backend…</span>
-  </div>
 
   <div id="chat" class="chat" aria-live="polite"></div>
 
@@ -67,10 +55,78 @@
     <button class="send" id="send" type="submit">Ask</button>
   </form>
 
-  <p class="note">Sample policy text only; this is not any company's real policy. Without the AI backend, answers come from keyword matching. With it running and a model key set, the model writes the answer from the matching sections. Start the backend with the instructions in the README.</p>
+  <p class="note">This demo uses sample policy text, not any company's real policies. Answers come from keyword matching over the policy sections.</p>
 </div>
 
 <script src="search.js"></script>
+<script>
+(async function () {
+  const chat = document.getElementById('chat');
+  const form = document.getElementById('form');
+  const input = document.getElementById('q');
+  const sendBtn = document.getElementById('send');
+  const suggest = document.getElementById('suggest');
+
+  let index = null;
+  try {
+    const res = await fetch('policies.json');
+    index = HRSearch.buildIndex(await res.json());
+  } catch (e) {
+    addMsg('bot', 'Could not load the policy data. Please refresh the page.');
+    return;
+  }
+
+  function addMsg(role, text, source) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + role;
+    div.textContent = text;
+    if (source) {
+      const s = document.createElement('span');
+      s.className = 'source';
+      s.textContent = 'Source: ' + source;
+      div.appendChild(s);
+    }
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function answer(question) {
+    addMsg('user', question);
+    const hits = HRSearch.search(index, question, 1);
+    if (!hits.length) {
+      addMsg('bot', "I couldn't find that in the HR policies. Try asking about leave, work from home, expenses, holidays, probation, attendance or provident fund, or contact the HR team.");
+      return;
+    }
+    const top = hits[0].chunk;
+    addMsg('bot', top.text, top.policy + ' — ' + top.heading);
+  }
+
+  const examples = [
+    'How many annual leave days do I get?',
+    'Can I work from home?',
+    'What is the notice period?',
+    'How do I claim travel expenses?',
+    'How many public holidays are there?'
+  ];
+  examples.forEach(q => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = q;
+    b.onclick = () => answer(q);
+    suggest.appendChild(b);
+  });
+
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+    answer(q);
+    input.value = '';
+  });
+
+  addMsg('bot', 'Hi! Ask me a question about the HR policies. For example: "How many annual leave days do I get?"');
+})();
+</script>
 <script>
 (async function () {
   const chat = document.getElementById('chat');
