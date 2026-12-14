@@ -511,29 +511,7 @@ footer{background:var(--bg2);border-top:1px solid var(--border);padding:2rem 6%;
         </div>
       </div>
 
-      <div class="proj-card reveal" onclick="openProject('aws_cost')">
-    <div class="proj-img">
-      <img src="images/projects/aws_cost.png" alt="AWS Cost Optimization" loading="lazy"/>
-      <div class="proj-img-overlay"></div>
-      <div class="proj-img-badges"><span class="badge badge-cyan">AWS</span><span class="badge badge-blue">Python</span><span class="badge badge-gold">Serverless</span></div>
-    </div>
-    <div class="proj-body">
-      <div class="proj-title">AWS Cost Optimization Automation using AWS Lambda</div>
-      <div class="proj-desc">A serverless AWS automation tool built with Python and Lambda that scans cloud resources to cut unnecessary costs. It deletes unattached EBS volumes, flags stopped EC2 instances, removes snapshots older than 30 days, and sends automated email reports via SNS, all triggered on a schedule through EventBridge.</div>
-    <!--  <div class="proj-metrics">
-        <div><div class="proj-metric-val">100%</div><div class="proj-metric-label"></div></div>
-        <div><div class="proj-metric-val">0.119W</div><div class="proj-metric-label"></div></div>
-        <div><div class="proj-metric-val">Zero</div><div class="proj-metric-label"></div></div>
-      </div>
-    -->
-      <div class="proj-footer">
-        <div class="proj-view-btn">View Details <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
-   <!--     <div class="proj-period">Sep–Dec 2025</div>  -->
-      </div>
-    </div>
-  
-  </div>
-
+      
 
 
     </div>
@@ -711,22 +689,6 @@ const projects = {
       '<strong>LangGraph Routing:</strong>  Implemented intent-based routing between Q&A, long-video summarization, and interactive quiz workflows using a stateful LangGraph architecture.',
       '<strong>Map-Reduce Summarization:</strong> Designed hierarchical Map-Reduce processing to summarize long transcripts through token-aware batching and recursive summary reduction.',
       '<strong>Interactive Quiz:</strong> Developed an LLM-powered MCQ generator with structured JSON validation, randomized transcript chunks, answer evaluation, and score tracking.'
-    ]
-  },
-  aws_cost: {
-    title: 'AWS Cost Optimization Automation using AWS Lambda',
-    period: 'Jan 2026 – Feb 2026',
-    image: 'images/projects/aws_cost.png',
-    badges: ['Python', 'AWS', 'Serverless'],
-    tools: ['Python', 'boto3', 'AWS Lambda', 'Amazon EC2', 'Amazon EBS', 'Amazon EventBridge', 'Amazon SNS', 'Amazon CloudWatch', 'IAM'],
-    github: 'https://github.com/mannavapoojitha3-jpg',
-    overview: 'A serverless AWS cost optimization tool built with Python and AWS Lambda that automatically scans cloud resources to identify and clean up waste. It deletes unattached EBS volumes, flags stopped EC2 instances, removes EBS snapshots older than 30 days, and sends automated email reports via SNS, all triggered on a schedule through EventBridge with no manual intervention.',
-    metrics: [{val:'3',label:'Resource types cleaned'},{val:'30-day',label:'Snapshot threshold'},{val:'100%',label:'Automated execution'}],
-    details: [
-      '<strong>EBS Volume Cleanup:</strong> Automated detection and deletion of unattached Amazon EBS volumes to eliminate unnecessary storage costs.',
-      '<strong>EC2 Instance Detection:</strong> Scans and identifies stopped Amazon EC2 instances that continue to incur associated resource costs.',
-      '<strong>Snapshot Lifecycle Management:</strong> Automatically deletes EBS snapshots older than 30 days, reducing long-term storage overhead.',
-      '<strong>Scheduled Automation & Alerts:</strong> Uses Amazon EventBridge to trigger the Lambda function on a schedule, logs every execution to CloudWatch, and sends email notifications of cleanup results via Amazon SNS.'
     ]
   },
  ai_policy: {
