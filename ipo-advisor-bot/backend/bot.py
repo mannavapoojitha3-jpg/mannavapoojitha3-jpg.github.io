@@ -12,12 +12,21 @@ ADVISER = ("This bot does not give personal investment advice, and it cannot say
            "Before you pay anyone, ask for their SEBI registration number, check it against that list, "
            "and get their fees in writing.\n\n" + DISCLAIMER)
 
+ADVISER_TEXT = ("For a personal recommendation on whether to invest, speak with a SEBI-registered "
+                "investment adviser. This bot cannot give that.\n\n"
+                "How to check a person or firm is registered:\n"
+                "1. Open the SEBI Intermediary Portal: https://siportal.sebi.gov.in/intermediary\n"
+                "2. Search by name or registration number, and check the status is active.\n"
+                "3. Ask for their registration number in writing before paying anything.\n\n"
+                "This bot does not endorse or recommend any adviser.\n\n" + DISCLAIMER)
+
 HELP = ("IPO information bot (India)\n"
         "/upcoming - IPOs opening soon\n"
         "/open - IPOs open for bidding now\n"
         "/listed - recently listed IPOs\n"
         "/ipo SYMBOL - details and risk checks for one IPO\n"
         "/adviser - how to find a SEBI-registered adviser\n"
+        "/adviser - how to find a SEBI-registered investment adviser\n"
         "/disclaimer - what this bot does and does not do\n\n" + DISCLAIMER)
 
 
@@ -31,6 +40,8 @@ def handle_command(text: str, ipos: list[IPO], today: date) -> str:
         return HELP
     if cmd == "/adviser":
         return ADVISER
+    if cmd == "/adviser":
+        return ADVISER_TEXT
     if cmd == "/disclaimer":
         return DISCLAIMER
     if cmd == "/upcoming":

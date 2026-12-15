@@ -13,6 +13,7 @@ Status: prototype. Without a configured data source it uses **fictional sample I
 | `/listed` | Recently listed IPOs |
 | `/ipo SYMBOL` | Details, one-lot cost, and risk checks |
 | `/adviser` | How to find a SEBI-registered investment adviser |
+| `/adviser` | How to check a SEBI-registered investment adviser |
 | `/disclaimer` | What the bot does and does not do |
 
 ## Run and test locally
@@ -20,7 +21,7 @@ Status: prototype. Without a configured data source it uses **fictional sample I
 ```bash
 cd backend
 pip install -r requirements.txt
-python test_bot.py          # 9 offline tests
+python test_bot.py          # 11 offline tests
 uvicorn app:app --port 8005
 ```
 

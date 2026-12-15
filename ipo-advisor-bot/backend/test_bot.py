@@ -61,6 +61,13 @@ def test_adviser_redirect_for_verdict_requests():
     assert "/adviser" in handle_command("/help", IPOS, TODAY)
 
 
+def test_adviser_command_links_sebi_and_endorses_nobody():
+    text = handle_command("/adviser", IPOS, TODAY)
+    assert "https://siportal.sebi.gov.in/intermediary" in text
+    assert "does not endorse" in text and DISCLAIMER in text
+    assert "/adviser" in handle_command("/help", IPOS, TODAY)
+
+
 def test_command_with_bot_name_suffix():
     assert "Upcoming IPOs" in handle_command("/upcoming@my_ipo_bot", IPOS, TODAY)
 
