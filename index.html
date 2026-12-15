@@ -478,22 +478,6 @@ section + section{padding-top:0;}
         </div>
       </div>
 
-      <div class="proj-card reveal" onclick="openProject('rag_kb')">
-        <div class="proj-img">
-          <img src="images/projects/rag-knowledge-assistant.png" alt="RAG Knowledge Assistant workflow" loading="lazy" style="object-fit:contain;background:#0b1230;"/>
-          <div class="proj-img-overlay"></div>
-          <div class="proj-img-badges"><span class="badge badge-cyan">RAG</span><span class="badge badge-blue">LlamaIndex</span><span class="badge badge-gold">SageMaker</span></div>
-        </div>
-        <div class="proj-body">
-          <div class="proj-title">RAG-Powered Knowledge Assistant</div>
-          <div class="proj-desc">A Retrieval-Augmented Generation system built with LlamaIndex and FAISS that improved LLM accuracy by 35% on domain-specific queries. It is deployed on AWS SageMaker, with a LangChain-based agent handling dynamic knowledge retrieval.</div>
-          <div class="proj-footer">
-            <div class="proj-view-btn">View Details <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
-            <a href="https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/rag-knowledge-assistant" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="proj-view-btn" style="margin-left:1.2rem;">View code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
-          </div>
-        </div>
-      </div>
-
       <div class="proj-card reveal" onclick="openProject('rag')">
         <div class="proj-img">
           <img src="images/projects/yt-rag-thumb.png" alt="RAG Bot" loading="lazy"/>
@@ -714,22 +698,6 @@ const projects = {
  ' <strong>Optional LLM:</strong> When an OpenAI-compatible API key is set, the FastAPI endpoint uses the retrieved sections as context for the answer.'
  ]
  },
- rag_kb: {
- title: 'RAG-Powered Knowledge Assistant',
- period: '2025',
- image: 'images/projects/rag-knowledge-assistant.png',
- fit: 'object-fit:contain;background:#0b1230;',
- badges: ['RAG', 'LlamaIndex', 'SageMaker'],
- tools: ['LlamaIndex', 'FAISS', 'LangChain', 'AWS SageMaker', 'RAG'],
- github: 'https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/rag-knowledge-assistant',
- overview: 'A Retrieval-Augmented Generation system that answers questions over domain documents. It uses LlamaIndex and FAISS for retrieval and runs on AWS SageMaker with a LangChain-based agent.',
- metrics: [{val:'35%',label:'Accuracy gain on domain queries'}],
- details: [
- ' RAG Pipeline: Built a retrieval system with LlamaIndex and FAISS that improved LLM accuracy by 35% on domain-specific queries.',
- ' Deployment: Deployed the system on AWS SageMaker.',
- ' Agent Retrieval: Used a LangChain-based agent for dynamic knowledge retrieval.'
- ]
- }
 };
 
 function openProject(id) {
