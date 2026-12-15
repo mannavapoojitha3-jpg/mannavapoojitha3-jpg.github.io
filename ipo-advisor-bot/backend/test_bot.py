@@ -54,10 +54,10 @@ def format_ipo_text():
 
 
 def test_adviser_redirect_for_verdict_requests():
-    from bot import SEBI_SEARCH
+    SEBI_SEARCH = "https://siportal.sebi.gov.in/intermediary"
     for cmd in ("/subscribe SAMPLEA", "/buy SAMPLEA", "/avoid", "/adviser"):
         reply = handle_command(cmd, IPOS, TODAY)
-        assert SEBI_SEARCH in reply and "does not give personal investment advice" in reply, cmd
+        assert SEBI_SEARCH in reply and "cannot give a personal recommendation" in reply, cmd
     assert "/adviser" in handle_command("/help", IPOS, TODAY)
 
 

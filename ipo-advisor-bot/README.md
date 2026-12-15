@@ -21,7 +21,7 @@ Status: prototype. Without a configured data source it uses **fictional sample I
 ```bash
 cd backend
 pip install -r requirements.txt
-python test_bot.py          # 11 offline tests
+python test_bot.py          # 12 offline tests
 uvicorn app:app --port 8005
 ```
 
