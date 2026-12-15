@@ -40,23 +40,56 @@ def risk_notes(ipo: IPO, today: date) -> list[str]:
     return notes
 
 
+def demand_band(ipo: IPO) -> str:
+    x = ipo.subscription_times
+    if x is None:
+        return "no subscription figures yet"
+    if x < 1:
+        return f"{x:g}x, below 1x (weak so far)"
+    if x < 3:
+        return f"{x:g}x, moderate so far"
+    if x < 10:
+        return f"{x:g}x, strong so far"
+    return f"{x:g}x, very strong so far"
+
+
+def size_band(ipo: IPO) -> str:
+    c = ipo.issue_size_cr
+    if not c:
+        return "size not available"
+    if c < 500:
+        return f"₹{c:,.0f} cr, small issue"
+    if c < 5000:
+        return f"₹{c:,.0f} cr, mid-sized issue"
+    return f"₹{c:,.0f} cr, large issue"
+
+
+def analysis(ipo: IPO, today: date) -> dict:
+    """Plain-language breakdown of the facts. It describes the data and does not say to buy or avoid."""
+    st = status(ipo, today)
+    summary = (f"{ipo.company} is {st}. Demand so far: {demand_band(ipo)}. "
+               f"Issue: {size_band(ipo)}. One lot at the upper price costs about ₹{min_application(ipo):,.0f}.")
+    return {
+        "summary": summary,
+        "demand": demand_band(ipo),
+        "size_and_cost": f"{size_band(ipo)}; lot size {ipo.lot_size} shares",
+        "timing": (f"Bidding {ipo.open_date:%d %b} to {ipo.close_date:%d %b %Y}; "
+                   + (f"listing {ipo.listing_date:%d %b %Y}" if ipo.listing_date else "listing date not announced")),
+        "watch": risk_notes(ipo, today),
+        "not_covered": ["Financials, profit trend and debt", "Valuation compared with listed peers",
+                        "Promoter background and use of proceeds (see the RHP)",
+                        "Grey market or listing-day expectations"],
+    }
+
+
 def format_ipo(ipo: IPO, today: date) -> str:
-    lines = [
-        f"{ipo.company} ({ipo.symbol})",
-        f"Sector: {ipo.sector or 'n/a'}",
-        f"Status: {status(ipo, today)}",
-        f"Open: {ipo.open_date:%d %b %Y}  Close: {ipo.close_date:%d %b %Y}",
-        f"Listing: {ipo.listing_date:%d %b %Y}" if ipo.listing_date else "Listing: not yet announced",
-        f"Price band: ₹{ipo.price_low:g} to ₹{ipo.price_high:g}; lot size {ipo.lot_size}",
-        f"One lot at upper band: ₹{min_application(ipo):,.0f}",
-        f"Issue size: ₹{ipo.issue_size_cr:,.0f} cr",
-        f"Subscription: {ipo.subscription_times:g}x" if ipo.subscription_times is not None else "Subscription: not available",
-        f"Data: {ipo.source_note}",
-        "",
-        "Risk checks:",
-    ]
-    lines += [f"- {n}" for n in risk_notes(ipo, today)]
-    lines += ["", DISCLAIMER]
+    a = analysis(ipo, today)
+    lines = [f"{ipo.company} ({ipo.symbol})", "", "Summary", a["summary"], "",
+             "Demand", f"- {a['demand']}", "", "Size and cost", f"- {a['size_and_cost']}", "",
+             "Timing", f"- {a['timing']}", "", "Points to watch"]
+    lines += [f"- {n}" for n in a["watch"]]
+    lines += ["", "Not covered by this data"] + [f"- {n}" for n in a["not_covered"]]
+    lines += ["", f"Data: {ipo.source_note}", "", DISCLAIMER]
     return "\n".join(lines)
 
 

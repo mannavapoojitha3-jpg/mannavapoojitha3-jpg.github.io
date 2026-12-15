@@ -33,9 +33,24 @@ def test_every_reply_with_ipo_data_has_disclaimer():
 
 def test_ipo_detail_and_missing_symbol():
     detail = handle_command("/ipo samplea", IPOS, TODAY)
-    assert "One lot at upper band" in detail and "Risk checks" in detail
+    assert "Size and cost" in detail and "Points to watch" in detail
     assert "No IPO found" in handle_command("/ipo NOPE", IPOS, TODAY)
     assert "Usage" in handle_command("/ipo", IPOS, TODAY)
+
+
+def test_analysis_describes_demand_and_size_without_verdict():
+    from advisor import analysis, demand_band, size_band
+    a = analysis(sample_ipos(TODAY)[0], TODAY)
+    assert "strong so far" in a["demand"] and "mid-sized" in a["size_and_cost"]
+    assert "Summary" in format_ipo_text() and "Not covered" in format_ipo_text()
+    for word in ("buy", "subscribe", "avoid", "sell"):
+        assert word not in a["summary"].lower(), word
+    assert demand_band(sample_ipos(TODAY)[1]) == "no subscription figures yet"
+    assert size_band(sample_ipos(TODAY)[2]).startswith("₹320 cr, small")
+
+
+def format_ipo_text():
+    return handle_command("/ipo SAMPLEA", IPOS, TODAY)
 
 
 def test_command_with_bot_name_suffix():
