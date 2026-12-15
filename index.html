@@ -494,6 +494,22 @@ section + section{padding-top:0;}
         </div>
       </div>
 
+      <div class="proj-card reveal" onclick="openProject('clinic_mcp')">
+        <div class="proj-img">
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;background:linear-gradient(135deg,#0b2e2e,#0f5b57);color:#e6f7f6;font-weight:700;font-size:1.1rem;text-align:center;padding:1rem;">Clinic Operations Agent<span style="font-weight:400;font-size:.8rem;opacity:.85;">MCP tool server → agent → staff approval</span></div>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-badges"><span class="badge badge-cyan">MCP</span><span class="badge badge-blue">Agentic AI</span><span class="badge badge-gold">Healthcare</span></div>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">Clinic Operations Agent with MCP (Prototype)</div>
+          <div class="proj-desc">An agent connects to a clinic-operations server over the Model Context Protocol, checks insurance prior authorization, drafts patient reminders and waits for staff approval before anything is sent. Scheduling and admin only, with no medical advice. Prototype with fictional data.</div>
+          <div class="proj-footer">
+            <div class="proj-view-btn">View Details <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+            <a href="https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/mcp-clinic-agent" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="proj-view-btn" style="margin-left:1.2rem;">View code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          </div>
+        </div>
+      </div>
+
       <div class="proj-card reveal" onclick="openProject('rag')">
         <div class="proj-img">
           <img src="images/projects/yt-rag-thumb.png" alt="RAG Bot" loading="lazy"/>
@@ -730,6 +746,24 @@ const projects = {
  ' <strong>Human-in-the-loop:</strong> Pending invoices are reviewed through an API endpoint. A reviewer name and note are recorded, and an invoice that is not waiting for review cannot be reviewed again.',
  ' <strong>Audit trace and error handling:</strong> Each invoice keeps a step-by-step trace from each agent. A failed step marks the invoice as an error without stopping the service.',
  ' <strong>Tests:</strong> Nine workflow tests cover auto-approval, human review, rejection, duplicates, arithmetic mismatches, raw-text parsing and missing fields. An optional LLM can write plain-language explanations, but the decisions come from the rules.'
+ ]
+ },
+
+ clinic_mcp: {
+ title: 'Clinic Operations Agent with MCP (Prototype)',
+ period: 'Prototype, not hosted',
+ image: '',
+ fit: '',
+ badges: ['MCP', 'Agentic AI', 'Healthcare'],
+ tools: ['Python', 'MCP Python SDK', 'FastAPI', 'Agent planning', 'Human-in-the-loop', 'pytest'],
+ github: 'https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/mcp-clinic-agent',
+ overview: 'A prototype clinic front-office agent. The tools live in an MCP server that any MCP client can call. The agent is an MCP client: it plans each request, calls the server tools, and pauses so a staff member can approve or reject any patient reminder before it is sent. It handles scheduling and administration only.',
+ metrics: [],
+ details: [
+ ' <strong>MCP server:</strong> built with the official MCP Python SDK over stdio. Seven tools cover appointments, patients, prior authorization and reminders. Sending a reminder requires an explicit approval flag.',
+ ' <strong>Agent as MCP client:</strong> starts the server, lists its tools, and runs a rule-based planner. The planner requests missing prior authorization, drafts the reminder and sets the priority.',
+ ' <strong>Human-in-the-loop:</strong> reminders wait for a staff name and an approve or reject decision. Each run keeps a trace of every MCP tool call.',
+ ' <strong>Tests:</strong> eight local tests cover tool discovery, the send guardrail, prior-auth routing, approval, rejection and error handling. Data is fictional and in memory; the prototype is not deployed.'
  ]
  },
 };
