@@ -1,6 +1,6 @@
 # India IPO Information Bot (Telegram)
 
-A free Telegram bot that shows Indian IPO information: upcoming, open and recently listed IPOs, details for one IPO, and simple risk checks. **It gives information only. It does not recommend buying or selling.** Every reply includes that disclaimer.
+A free Telegram bot that shows Indian IPO information: upcoming, open and recently listed IPOs, details for one IPO, and simple risk checks. **It gives information only. It does not recommend buying, subscribing or selling.** Requests for a verdict (for example `/buy` or `/subscribe`) get a link to SEBI's intermediary search so users can find a SEBI-registered investment adviser. Every reply includes the disclaimer.
 
 Status: prototype. Without a configured data source it uses **fictional sample IPOs**.
 
@@ -12,6 +12,7 @@ Status: prototype. Without a configured data source it uses **fictional sample I
 | `/open` | IPOs open for bidding now |
 | `/listed` | Recently listed IPOs |
 | `/ipo SYMBOL` | Details, one-lot cost, and risk checks |
+| `/adviser` | How to find a SEBI-registered investment adviser |
 | `/disclaimer` | What the bot does and does not do |
 
 ## Run and test locally

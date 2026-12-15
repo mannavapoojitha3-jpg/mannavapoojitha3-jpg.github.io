@@ -53,6 +53,14 @@ def format_ipo_text():
     return handle_command("/ipo SAMPLEA", IPOS, TODAY)
 
 
+def test_adviser_redirect_for_verdict_requests():
+    from bot import SEBI_SEARCH
+    for cmd in ("/subscribe SAMPLEA", "/buy SAMPLEA", "/avoid", "/adviser"):
+        reply = handle_command(cmd, IPOS, TODAY)
+        assert SEBI_SEARCH in reply and "does not give personal investment advice" in reply, cmd
+    assert "/adviser" in handle_command("/help", IPOS, TODAY)
+
+
 def test_command_with_bot_name_suffix():
     assert "Upcoming IPOs" in handle_command("/upcoming@my_ipo_bot", IPOS, TODAY)
 

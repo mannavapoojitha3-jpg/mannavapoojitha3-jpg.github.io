@@ -4,11 +4,20 @@ from datetime import date
 from advisor import DISCLAIMER, format_ipo, format_list, status
 from ipo_data import IPO
 
+SEBI_SEARCH = ("https://www.sebi.gov.in/hindi/department/market-intermediaries-regulation-and-supervision-department-14/search-intm.html")
+ADVISER = ("This bot does not give personal investment advice, and it cannot say whether an IPO suits you.\n\n"
+           "For a decision about a specific IPO, speak with a SEBI-registered investment adviser (RIA).\n"
+           "To check an adviser's registration, search SEBI's intermediary list:\n"
+           f"{SEBI_SEARCH}\n\n"
+           "Before you pay anyone, ask for their SEBI registration number, check it against that list, "
+           "and get their fees in writing.\n\n" + DISCLAIMER)
+
 HELP = ("IPO information bot (India)\n"
         "/upcoming - IPOs opening soon\n"
         "/open - IPOs open for bidding now\n"
         "/listed - recently listed IPOs\n"
         "/ipo SYMBOL - details and risk checks for one IPO\n"
+        "/adviser - how to find a SEBI-registered adviser\n"
         "/disclaimer - what this bot does and does not do\n\n" + DISCLAIMER)
 
 
@@ -20,6 +29,8 @@ def handle_command(text: str, ipos: list[IPO], today: date) -> str:
     arg = parts[1].upper() if len(parts) > 1 else None
     if cmd in ("/start", "/help"):
         return HELP
+    if cmd == "/adviser":
+        return ADVISER
     if cmd == "/disclaimer":
         return DISCLAIMER
     if cmd == "/upcoming":
@@ -35,4 +46,6 @@ def handle_command(text: str, ipos: list[IPO], today: date) -> str:
             return "Usage: /ipo SYMBOL, for example /ipo SAMPLEA"
         match = next((i for i in ipos if i.symbol == arg), None)
         return format_ipo(match, today) if match else f"No IPO found with symbol {arg}. Try /upcoming or /open."
+    if cmd in ("/buy", "/sell", "/subscribe", "/avoid", "/should"):
+        return ADVISER
     return "Unknown command. Send /help to see what I can do."
