@@ -39,6 +39,12 @@
 
   <div class="card">
     <h2>1. Transcript</h2>
+    <div class="row">
+      <input type="text" id="ytUrl" aria-label="YouTube URL" placeholder="YouTube URL (needs the transcript service running)">
+      <input type="text" id="apiBase" aria-label="Transcript service URL" value="http://127.0.0.1:8001" style="max-width:220px;">
+      <button id="fetchBtn">Fetch transcript</button>
+    </div>
+    <p class="note" style="margin:.2rem 0 .8rem;">Or paste the transcript below. Fetching only works if the transcript service in <code>backend/</code> is running on your machine.</p>
     <textarea id="transcript" aria-label="Transcript"></textarea>
     <div class="row"><button id="process">Process transcript</button><button class="ghost" id="sample">Load sample</button></div>
     <div class="status" id="status">Not processed yet.</div>
@@ -196,6 +202,26 @@ Finally, we can extend the pipeline with an agent. A LangGraph workflow can deci
     document.querySelectorAll('button.tab').forEach(x => x.classList.toggle('on', x === b));
     render();
   });
+  document.getElementById('fetchBtn').onclick = async function () {
+    const url = document.getElementById('ytUrl').value.trim();
+    const base = document.getElementById('apiBase').value.trim().replace(/\/+$/, '');
+    if (!url) { statusEl.textContent = 'Paste a YouTube URL first.'; return; }
+    statusEl.textContent = 'Fetching transcript...';
+    try {
+      const res = await fetch(base + '/transcript', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: url })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { statusEl.textContent = 'Could not fetch: ' + (data.detail || res.status); return; }
+      transcriptEl.value = data.text;
+      processTranscript();
+      statusEl.textContent = 'Fetched transcript for ' + data.video_id + '. ' + statusEl.textContent;
+    } catch (err) {
+      statusEl.textContent = 'Could not reach the transcript service at ' + base + '. Start it, or paste the transcript instead.';
+    }
+  };
   document.getElementById('process').onclick = processTranscript;
   document.getElementById('sample').onclick = () => { transcriptEl.value = SAMPLE; processTranscript(); };
   document.getElementById('ask').onclick = () => { if (mode === 'ask') askQuestion(); };
