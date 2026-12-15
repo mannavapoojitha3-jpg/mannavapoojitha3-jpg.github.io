@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Operations Agent (MCP): live demo</title>
+<style>
+  :root { --bg:#f6f9f9; --card:#fff; --text:#18262a; --muted:#56696e; --line:#d9e4e6; --accent:#0f7c7a;
+          --ok:#1d7f4e; --warn:#a86400; --bad:#b42318; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg:#0e1719; --card:#152126; --text:#e6f1f2; --muted:#94aeb2; --line:#263d43; --accent:#4fc3bf; } }
+  :root[data-theme="dark"] { --bg:#0e1719; --card:#152126; --text:#e6f1f2; --muted:#94aeb2; --line:#263d43; --accent:#4fc3bf; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 20px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card h2 { font-size:1rem; margin:0 0 12px; }
+  input, select { width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid var(--line);
+    border-radius:8px; background:var(--bg); color:var(--text); font:inherit; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 14px; font:inherit; cursor:pointer; }
+  button.ghost { background:var(--bg); color:var(--text); border:1px solid var(--line); text-align:left; width:100%; margin-bottom:6px; }
+  button.bad { background:var(--bad); } button:disabled { opacity:.55; cursor:wait; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:.8rem; font-weight:600; color:#fff; background:var(--muted); }
+  .awaiting_approval { background:var(--warn); } .sent, .completed { background:var(--ok); } .rejected, .error { background:var(--bad); }
+  .msg { padding:10px 12px; border-radius:8px; margin-top:10px; font-size:.9rem; background:var(--bg); color:var(--muted); }
+  .msg.err { background:#fde8e6; color:#7a1a12; }
+  @media (prefers-color-scheme: dark) { .msg.err { background:#3a1717; color:#ffd3cd; } }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; margin-top:10px; }
+  td { border-top:1px solid var(--line); padding:6px 4px; vertical-align:top; }
+  td.step { color:var(--muted); white-space:nowrap; width:80px; }
+  .draft { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; margin-top:10px; font-size:.9rem; white-space:pre-wrap; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--accent);
+    border-radius:50%; animation:spin .8s linear infinite; vertical-align:middle; margin-right:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  code { font-size:.85rem; }
+  .note { font-size:.8rem; color:var(--muted); margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Clinic Operations Agent (MCP)</h1>
+  <p class="sub">An agent connects to a clinic's front-office server over the Model Context Protocol, checks insurance prior authorization, drafts patient reminders, and waits for staff approval before anything is sent. It gives no medical advice.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. Run a sample</h2>
+      <div id="samples"><span class="sub">Loading...</span></div>
+      <h2 style="margin-top:16px">2. Or pick an appointment</h2>
+      <div class="row">
+        <select id="appt" style="flex:1" aria-label="Appointment"></select>
+        <button id="prepare">Prepare reminder</button>
+      </div>
+      <div id="formMsg"></div>
+      <h2 style="margin-top:18px">MCP tools on the server</h2>
+      <div id="tools" class="sub"></div>
+    </div>
+
+    <div class="card">
+      <h2>Run result</h2>
+      <div id="result"><span class="sub">Run a sample to see the agent call tools over MCP.</span></div>
+    </div>
+  </div>
+  <p class="note">Fictional patients and appointments. Nothing leaves the server; a "sent" reminder only appears in the demo's in-memory store. Runs reset when the server restarts.</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let busy = false;
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Request failed (' + res.status + ')');
+  return body;
+}
+function setBusy(on) { busy = on; document.querySelectorAll('button').forEach(b => b.disabled = on); }
+
+function renderRun(run) {
+  const rows = (run.trace || []).map(t => `<tr><td class="step">${esc(t.step)}</td>
+    <td><strong>${esc(t.agent)}</strong><br>${esc(t.result)}</td></tr>`).join('');
+  const draft = run.draft ? `<div class="draft"><strong>To:</strong> ${esc(run.draft.to)}\n\n${esc(run.draft.body)}</div>` : '';
+  const list = run.appointments ? '<ul>' + run.appointments.map(a => `<li>${esc(a.appointment_id)}: ${esc(a.type)}, ${esc(a.date)} ${esc(a.time)} (auth: ${esc(a.auth_status)})</li>`).join('') + '</ul>' : '';
+  const reviewHtml = run.status === 'awaiting_approval' ? `
+    <div class="row" style="margin-top:12px">
+      <input id="reviewer" placeholder="Staff name" style="max-width:180px">
+      <input id="note" placeholder="Note (optional)" style="flex:1">
+      <button id="approve">Approve and send</button><button class="bad" id="reject">Reject</button>
+    </div>` : '';
+  $('result').innerHTML = `
+    <div class="row"><span class="badge ${esc(run.status)}">${esc(run.status.replace('_', ' '))}</span>
+      <span class="sub">run ${esc(run.id)} · goal ${esc(run.goal)}${run.appointment_id ? ' · ' + esc(run.appointment_id) : ''}${run.priority ? ' · priority ' + esc(run.priority) : ''}</span></div>
+    <p style="margin:10px 0 0"><strong>Status:</strong> ${esc(run.reason)}</p>
+    ${list}${draft}${reviewHtml}
+    <table>${rows}</table>`;
+  if (run.status === 'awaiting_approval') {
+    $('approve').onclick = () => reviewRun(run.id, 'approve');
+    $('reject').onclick = () => reviewRun(run.id, 'reject');
+  }
+}
+
+async function runGoal(goal, appointment_id, btn) {
+  if (busy) return;
+  $('formMsg').innerHTML = '';
+  setBusy(true);
+  if (btn) btn.innerHTML = '<span class="spinner"></span>Running...';
+  $('result').innerHTML = '<span class="sub"><span class="spinner"></span>Agent is calling MCP tools...</span>';
+  try {
+    renderRun(await api('/runs', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({goal, appointment_id})}));
+  } catch (e) {
+    $('result').innerHTML = `<div class="msg err">Could not run the agent: ${esc(e.message)}. Check the server and try again.</div>`;
+  }
+  setBusy(false);
+  if (btn) btn.textContent = 'Prepare reminder';
+}
+
+async function reviewRun(id, decision) {
+  const reviewer = $('reviewer').value.trim();
+  if (!reviewer) { $('formMsg').innerHTML = '<div class="msg err">Enter your name before approving or rejecting.</div>'; return; }
+  setBusy(true);
+  try {
+    renderRun(await api(`/runs/${id}/review`, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({decision, reviewer, note: $('note').value.trim()})}));
+  } catch (e) { $('formMsg').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+  setBusy(false);
+}
+
+async function load() {
+  try {
+    const samples = await api('/samples');
+    $('samples').innerHTML = samples.map((s, i) => `<button class="ghost" data-i="${i}">${esc(s.label)}</button>`).join('');
+    document.querySelectorAll('#samples button').forEach(b => b.onclick = () => {
+      const s = samples[+b.dataset.i]; runGoal(s.goal, s.appointment_id, null);
+    });
+  } catch (e) { $('samples').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+  try {
+    const appts = await api('/appointments');
+    $('appt').innerHTML = appts.map(a => `<option value="${esc(a.appointment_id)}">${esc(a.appointment_id)}: ${esc(a.type)}, ${esc(a.date)}</option>`).join('');
+  } catch (e) { $('appt').innerHTML = '<option>Unavailable</option>'; }
+  try {
+    const tools = await api('/tools');
+    $('tools').innerHTML = tools.map(t => `<div><code>${esc(t.name)}</code>: ${esc(t.description)}</div>`).join('');
+  } catch (e) { $('tools').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+}
+
+$('prepare').onclick = () => {
+  if (!$('appt').value) { $('formMsg').innerHTML = '<div class="msg">Pick an appointment first.</div>'; return; }
+  runGoal('prepare_reminder', $('appt').value, $('prepare'));
+};
+load();
+</script>
+</body>
+</html>
