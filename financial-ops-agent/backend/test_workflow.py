@@ -27,7 +27,7 @@ def invoice(**over):
 def test_clean_invoice_is_auto_approved():
     r = client.post("/invoices", json=invoice(num="clean-1")).json()
     assert r["status"] == "approved", r
-    assert [t["agent"] for t in r["trace"]] == ["ExtractorAgent", "ValidatorAgent", "RiskAgent", "PlannerAgent"]
+    assert [t["agent"] for t in r["trace"] if t["agent"] != "ToolRegistry"] == ["ExtractorAgent", "ValidatorAgent", "RiskAgent", "PlannerAgent"]
 
 
 def test_large_invoice_goes_to_human_review_then_approved():
@@ -76,6 +76,29 @@ def test_raw_text_is_parsed():
 def test_missing_fields_is_an_error_not_a_crash():
     r = client.post("/invoices", json={"vendor": "Globex Travel"}).json()
     assert r["status"] == "error" and "missing fields" in r["reason"]
+
+
+def test_tools_are_called_and_traced():
+    r = client.post("/invoices", json=invoice(num="tool-1")).json()
+    tool_steps = [t for t in r["trace"] if t["agent"] == "ToolRegistry"]
+    assert any("lookup_vendor -> cloud" in t["result"] for t in tool_steps), tool_steps
+    assert any("check_duplicate -> new" in t["result"] for t in tool_steps), tool_steps
+
+
+def test_samples_endpoint_and_all_samples_run():
+    samples = client.get("/samples").json()
+    assert len(samples) >= 4
+    statuses = set()
+    for sample in samples:
+        r = client.post("/invoices", json=sample["data"]).json()
+        statuses.add(r["status"])
+    assert {"approved", "pending_review", "rejected"} <= statuses, statuses
+
+
+def test_frontend_is_served():
+    r = client.get("/")
+    assert r.status_code == 200 and "Financial Operations Agent" in r.text
+    assert client.get("/health").json()["status"] == "ok"
 
 
 if __name__ == "__main__":

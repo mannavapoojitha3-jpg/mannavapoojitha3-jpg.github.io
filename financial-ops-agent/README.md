@@ -29,3 +29,21 @@ Open http://127.0.0.1:8002/docs to try the endpoints:
 ## Optional LLM explanations
 
 Set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` (any OpenAI-compatible API). The LLM only rewrites the planner's reason in plain language. Decisions always come from the rules. If the LLM call fails, the rule-based reason is returned.
+
+## Use the live app locally
+
+```bash
+cd backend && uvicorn app:app --port 8002
+```
+
+Open http://127.0.0.1:8002/. The page serves the UI and the API together. Use the sample buttons, or enter an invoice yourself, then approve or reject any invoice waiting for review.
+
+## Deploy (Render, free tier)
+
+`render.yaml` at this folder describes the service. To deploy:
+
+1. In Render, create a **Blueprint** from this GitHub repository.
+2. Set `LLM_API_KEY` in the Render dashboard only if you want LLM explanations. Never commit it. Optionally set `LLM_BASE_URL` and `LLM_MODEL`.
+3. Wait for the health check at `/health` to pass, then open the service URL and try a sample.
+
+Free-tier services sleep when idle, so the first request can take about a minute. Records live in memory and reset on each restart.

@@ -21,8 +21,11 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Any
 
+from pathlib import Path
+
 import httpx
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 POLICY = {
@@ -38,6 +41,12 @@ POLICY = {
     "tax_tolerance": 1.0,
 }
 WEEKEND = {5, 6}
+VENDOR_DB = {  # stands in for a vendor master table
+    "Acme Cloud Services": {"category": "cloud", "contract": "MSA-2025-014"},
+    "Northwind Stationery": {"category": "office", "contract": "MSA-2025-022"},
+    "Globex Travel": {"category": "travel", "contract": "MSA-2024-077"},
+    "Initech Software": {"category": "software", "contract": "MSA-2025-031"},
+}
 REQUIRED = ["invoice_number", "vendor", "invoice_date", "subtotal", "tax", "total"]
 
 # In-memory state (prototype only).
@@ -99,6 +108,15 @@ def extractor_agent(sub: InvoiceSubmit) -> dict:
     return data
 
 
+# ---------- Tools (called by agents, each call is traced) ----------
+def tool_lookup_vendor(name: str) -> dict | None:
+    return VENDOR_DB.get(name)
+
+
+def tool_check_duplicate(key: tuple[str, str]) -> bool:
+    return key in SEEN
+
+
 # ---------- 2. Validator ----------
 def validator_agent(data: dict) -> tuple[list[str], list[str]]:
     errors: list[str] = []
@@ -119,11 +137,17 @@ def validator_agent(data: dict) -> tuple[list[str], list[str]]:
         elif age > POLICY["max_invoice_age_days"]:
             errors.append(f"invoice is {age} days old (limit {POLICY['max_invoice_age_days']})")
     key = (str(data["vendor"]).strip().lower(), str(data["invoice_number"]).strip().lower())
-    if key in SEEN:
+    calls = []
+    if tool_check_duplicate(key):
         errors.append("duplicate: this vendor and invoice number were already processed")
-    if data["vendor"] not in POLICY["known_vendors"]:
+    calls.append("check_duplicate -> " + ("duplicate" if key in SEEN else "new"))
+    vendor = tool_lookup_vendor(data["vendor"])
+    if vendor is None:
         flags.append("vendor is not on the approved vendor list")
-    return errors, flags, key
+        calls.append("lookup_vendor -> not found")
+    else:
+        calls.append(f"lookup_vendor -> {vendor['category']}, contract {vendor['contract']}")
+    return errors, flags, key, calls
 
 
 # ---------- 3. Risk ----------
@@ -197,8 +221,10 @@ def process(sub: InvoiceSubmit) -> dict:
         return record
 
     try:
-        errors, flags, key = validator_agent(data)
+        errors, flags, key, calls = validator_agent(data)
         trace(record, "validate", "ValidatorAgent", "ok" if not errors else "; ".join(errors))
+        for call in calls:
+            trace(record, "tool", "ToolRegistry", call)
     except Exception as exc:
         record.update(status="error", reason=f"validation failed: {exc}")
         trace(record, "validate", "ValidatorAgent", f"failed: {exc}")
@@ -222,7 +248,24 @@ def process(sub: InvoiceSubmit) -> dict:
     return record
 
 
+SAMPLES = [
+    {"label": "Clean invoice (auto-approved)", "data": {"invoice_number": "INV-1001", "vendor": "Northwind Stationery",
+     "invoice_date": "2026-12-08", "subtotal": 4000, "tax": 720, "total": 4720}},
+    {"label": "Large invoice (human review)", "data": {"invoice_number": "INV-2002", "vendor": "Acme Cloud Services",
+     "invoice_date": "2026-12-09", "subtotal": 80000, "tax": 14400, "total": 94400}},
+    {"label": "Unknown vendor (human review)", "data": {"invoice_number": "INV-3003", "vendor": "Unknown Traders Pvt Ltd",
+     "invoice_date": "2026-12-10", "subtotal": 12000, "tax": 2160, "total": 14160}},
+    {"label": "Arithmetic error (rejected)", "data": {"invoice_number": "INV-4004", "vendor": "Globex Travel",
+     "invoice_date": "2026-12-07", "subtotal": 10000, "tax": 1800, "total": 15000}},
+    {"label": "Raw text invoice (auto-approved)", "data": {"raw_text": "Invoice No: INV-5005\nVendor: Initech Software\nDate: 2026-12-04\nSubtotal: 25,000\nTax: 4,500\nTotal: 29,500"}},
+]
+
 app = FastAPI(title="BFSI Financial Operations Agent")
+
+
+@app.get("/samples")
+def samples() -> list[dict]:
+    return SAMPLES
 
 
 @app.get("/health")
@@ -263,3 +306,8 @@ def review(rec_id: str, body: Review) -> dict:
     record["explanation"] = record["reason"]
     trace(record, "review", f"human:{body.reviewer}", body.decision)
     return record
+
+
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
+if FRONTEND.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND, html=True), name="frontend")
