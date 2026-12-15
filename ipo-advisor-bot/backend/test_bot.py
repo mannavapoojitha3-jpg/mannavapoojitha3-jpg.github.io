@@ -23,7 +23,7 @@ def test_commands_return_expected_lists():
     assert "SAMPLEA" in handle_command("/open", IPOS, TODAY)
     assert "SAMPLEB" in handle_command("/upcoming", IPOS, TODAY)
     assert "SAMPLEC" in handle_command("/listed", IPOS, TODAY)
-    assert "Unknown command" in handle_command("/buy SAMPLEA", IPOS, TODAY)
+    assert "Unknown command" in handle_command("/tip SAMPLEA", IPOS, TODAY)
 
 
 def test_every_reply_with_ipo_data_has_disclaimer():
