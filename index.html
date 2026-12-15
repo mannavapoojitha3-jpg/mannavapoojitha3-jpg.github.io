@@ -478,6 +478,22 @@ section + section{padding-top:0;}
         </div>
       </div>
 
+      <div class="proj-card reveal" onclick="openProject('fin_ops')">
+        <div class="proj-img">
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;background:linear-gradient(135deg,#0b1230,#12306b);color:#e8eefc;font-weight:700;font-size:1.1rem;text-align:center;padding:1rem;">Invoice Agent<span style="font-weight:400;font-size:.8rem;opacity:.8;">Extract → Validate → Risk → Plan → Human review</span></div>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-badges"><span class="badge badge-cyan">Agentic AI</span><span class="badge badge-blue">FastAPI</span><span class="badge badge-gold">BFSI</span></div>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">Financial Operations Agent (Prototype)</div>
+          <div class="proj-desc">A multi-agent invoice workflow for finance teams. Four agents extract, validate, score risk and plan each invoice, then route anything that is not clearly safe to a human reviewer. Every step is recorded in an audit trace. Prototype with in-memory state.</div>
+          <div class="proj-footer">
+            <div class="proj-view-btn">View Details <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+            <a href="https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/financial-ops-agent" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="proj-view-btn" style="margin-left:1.2rem;">View code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          </div>
+        </div>
+      </div>
+
       <div class="proj-card reveal" onclick="openProject('rag')">
         <div class="proj-img">
           <img src="images/projects/yt-rag-thumb.png" alt="RAG Bot" loading="lazy"/>
@@ -698,6 +714,24 @@ const projects = {
  ' <strong>Optional LLM:</strong> When an OpenAI-compatible API key is set, the FastAPI endpoint uses the retrieved sections as context for the answer.'
  ]
  },
+
+ fin_ops: {
+ title: 'Financial Operations Agent (Prototype)',
+ period: 'Prototype, not hosted',
+ image: '',
+ fit: 'object-fit:contain;background:#0b1230;',
+ badges: ['Agentic AI', 'FastAPI', 'BFSI'],
+ tools: ['Python', 'FastAPI', 'Multi-agent orchestration', 'Human-in-the-loop', 'Pydantic', 'pytest'],
+ github: 'https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/financial-ops-agent',
+ overview: 'A prototype finance-operations workflow for invoice processing. An orchestrator runs four agents in sequence. Clean, low-risk invoices are approved automatically. Anything else waits for a human reviewer, who approves or rejects it through the API. The prototype is not deployed and stores records in memory.',
+ metrics: [],
+ details: [
+ ' <strong>Agents:</strong> Extractor reads structured fields or parses raw invoice text. Validator checks required fields, subtotal + tax = total, invoice age and duplicates. Risk scores unknown vendors, high amounts and weekend dates. Planner decides approve, reject or pending review.',
+ ' <strong>Human-in-the-loop:</strong> Pending invoices are reviewed through an API endpoint. A reviewer name and note are recorded, and an invoice that is not waiting for review cannot be reviewed again.',
+ ' <strong>Audit trace and error handling:</strong> Each invoice keeps a step-by-step trace from each agent. A failed step marks the invoice as an error without stopping the service.',
+ ' <strong>Tests:</strong> Nine workflow tests cover auto-approval, human review, rejection, duplicates, arithmetic mismatches, raw-text parsing and missing fields. An optional LLM can write plain-language explanations, but the decisions come from the rules.'
+ ]
+ },
 };
 
 function openProject(id) {
@@ -717,8 +751,8 @@ function openProject(id) {
       <div class="pd-body">
         <div class="pd-section-title">Overview</div>
         <p class="pd-text">${p.overview}</p>
-        <div class="pd-section-title">Key Metrics</div>
-        <div class="pd-metrics-row">${metricsHtml}</div>
+        ${p.metrics && p.metrics.length ? `<div class="pd-section-title">Key Metrics</div>
+        <div class="pd-metrics-row">${metricsHtml}</div>` : ''}
         <div class="pd-section-title">Technical Deep Dive</div>
         <ul class="pd-bullets">${detailsHtml}</ul>
         <div class="pd-section-title">Tools & Technologies</div>
@@ -731,7 +765,7 @@ function openProject(id) {
         </a>` : ''}
         </div>
       </div>
-      <div class="pd-img-main"><img src="${p.image}" alt="${p.title}" loading="lazy" style="${p.fit || ''}"/></div>
+      ${p.image ? `<div class="pd-img-main"><img src="${p.image}" alt="${p.title}" loading="lazy" style="${p.fit || ''}"/></div>` : ''}
     </div>`;
   document.getElementById('home-page').style.display = 'none';
   document.getElementById('resume-page').style.display = 'none';
