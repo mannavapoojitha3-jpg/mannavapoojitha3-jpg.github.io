@@ -1,7 +1,10 @@
 """Turns IPO data into plain information and risk checks. It does not recommend buying or selling."""
 from datetime import date
 
-from ipo_data import IPO
+try:
+    from .ipo_data import IPO
+except ImportError:
+    from ipo_data import IPO
 
 DISCLAIMER = ("Information only, not investment advice. IPO investments can lose money. "
               "Read the company's RHP/DRHP and consider a SEBI-registered adviser before investing.")

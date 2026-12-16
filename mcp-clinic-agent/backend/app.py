@@ -7,7 +7,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from agent import Agent, mcp_session
+try:  # when started as backend.app (Render, uvicorn backend.app:app)
+    from .agent import Agent, mcp_session
+except ImportError:  # when started from inside backend/ (tests)
+    from agent import Agent, mcp_session
 
 state: dict = {}
 RUNS: dict[str, dict] = {}

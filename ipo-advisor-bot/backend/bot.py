@@ -1,8 +1,12 @@
 """Telegram command handling. Pure text in, text out, so it is easy to test."""
 from datetime import date
 
-from advisor import DISCLAIMER, format_ipo, format_list, status
-from ipo_data import IPO
+try:
+    from .advisor import DISCLAIMER, format_ipo, format_list, status
+    from .ipo_data import IPO
+except ImportError:
+    from advisor import DISCLAIMER, format_ipo, format_list, status
+    from ipo_data import IPO
 
 ADVISER = ("This bot cannot give a personal recommendation on whether to invest, or say whether an IPO suits you.\n\n"
            "For that, speak with a SEBI-registered investment adviser. To check someone's registration:\n"

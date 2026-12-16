@@ -7,9 +7,14 @@ from zoneinfo import ZoneInfo
 import httpx
 from fastapi import FastAPI, HTTPException, Request
 
-from advisor import DISCLAIMER
-from bot import handle_command
-from ipo_data import as_dict, load_ipos
+try:  # when started as backend.app (Render, uvicorn backend.app:app)
+    from .advisor import DISCLAIMER
+    from .bot import handle_command
+    from .ipo_data import as_dict, load_ipos
+except ImportError:  # when started from inside backend/ (tests)
+    from advisor import DISCLAIMER
+    from bot import handle_command
+    from ipo_data import as_dict, load_ipos
 
 log = logging.getLogger("ipo-bot")
 IST = ZoneInfo("Asia/Kolkata")
