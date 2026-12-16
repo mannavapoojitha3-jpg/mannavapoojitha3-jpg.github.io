@@ -489,6 +489,7 @@ section + section{padding-top:0;}
           <div class="proj-desc">A multi-agent invoice workflow for finance teams. Four agents extract, validate, score risk and plan each invoice, then route anything that is not clearly safe to a human reviewer. Every step is recorded in an audit trace. Prototype with in-memory state.</div>
           <div class="proj-footer">
             <div class="proj-view-btn">View Details <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+            <a href="https://financial-ops-agent.onrender.com/" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="proj-view-btn" style="margin-left:1.2rem;">Live demo <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
             <a href="https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/financial-ops-agent" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="proj-view-btn" style="margin-left:1.2rem;">View code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
           </div>
         </div>
@@ -734,11 +735,12 @@ const projects = {
 
  fin_ops: {
  title: 'Financial Operations Agent (Prototype)',
- period: 'Prototype, not hosted',
+ period: 'Deployed on Render (free tier, may sleep when idle)',
  image: '',
  fit: 'object-fit:contain;background:#0b1230;',
  badges: ['Agentic AI', 'FastAPI', 'BFSI'],
  tools: ['Python', 'FastAPI', 'Multi-agent orchestration', 'Human-in-the-loop', 'Pydantic', 'pytest'],
+ demo: 'https://financial-ops-agent.onrender.com/',
  github: 'https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/financial-ops-agent',
  overview: 'A prototype finance-operations workflow for invoice processing. An orchestrator runs four agents in sequence. Clean, low-risk invoices are approved automatically. Anything else waits for a human reviewer, who approves or rejects it through the API. The prototype is not deployed and stores records in memory.',
  metrics: [],
