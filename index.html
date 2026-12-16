@@ -505,6 +505,7 @@ section + section{padding-top:0;}
           <div class="proj-desc">An agent connects to a clinic-operations server over the Model Context Protocol, checks insurance prior authorization, drafts patient reminders and waits for staff approval before anything is sent. Scheduling and admin only, with no medical advice. Prototype with fictional data.</div>
           <div class="proj-footer">
             <div class="proj-view-btn">View Details <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+            <a href="https://mcp-clinic-agent.onrender.com/" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="proj-view-btn" style="margin-left:1.2rem;">Live demo <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
             <a href="https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/mcp-clinic-agent" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="proj-view-btn" style="margin-left:1.2rem;">View code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
           </div>
         </div>
@@ -751,11 +752,12 @@ const projects = {
 
  clinic_mcp: {
  title: 'Clinic Operations Agent with MCP (Prototype)',
- period: 'Prototype, not hosted',
+ period: 'Deployed on Render (free tier, may sleep when idle)',
  image: '',
  fit: '',
  badges: ['MCP', 'Agentic AI', 'Healthcare'],
  tools: ['Python', 'MCP Python SDK', 'FastAPI', 'Agent planning', 'Human-in-the-loop', 'pytest'],
+ demo: 'https://mcp-clinic-agent.onrender.com/',
  github: 'https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/mcp-clinic-agent',
  overview: 'A prototype clinic front-office agent. The tools live in an MCP server that any MCP client can call. The agent is an MCP client: it plans each request, calls the server tools, and pauses so a staff member can approve or reject any patient reminder before it is sent. It handles scheduling and administration only.',
  metrics: [],
