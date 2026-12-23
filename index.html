@@ -528,6 +528,22 @@ section + section{padding-top:0;}
         </div>
       </div>
 
+      <div class="proj-card reveal" onclick="openProject('lit_review')">
+        <div class="proj-img">
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;background:linear-gradient(135deg,#25286b,#4a4fd1);color:#f2f3ff;font-weight:700;font-size:1.1rem;text-align:center;padding:1rem;">Literature Review Agent<span style="font-weight:400;font-size:.8rem;opacity:.85;">Search → critique → read → write, with source approval</span></div>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-badges"><span class="badge badge-cyan">Multi-agent</span><span class="badge badge-blue">Subagents</span><span class="badge badge-gold">Research</span></div>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">Literature Review Agent (Prototype)</div>
+          <div class="proj-desc">Four subagents search, critique, read and write a short review. Every claim cites a source ID, and the reviewer confirms the source list before any writing starts. Built on fictional sample abstracts; not connected to real papers.</div>
+          <div class="proj-footer">
+            <div class="proj-view-btn">View Details <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+            <a href="https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/lit-review-agent" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="proj-view-btn" style="margin-left:1.2rem;">View code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          </div>
+        </div>
+      </div>
+
       <div class="proj-card reveal" onclick="openProject('rag')">
         <div class="proj-img">
           <img src="images/projects/yt-rag-thumb.png" alt="RAG Bot" loading="lazy"/>
@@ -802,6 +818,24 @@ const projects = {
  ' <strong>Two approval gates:</strong> the owner approves vendor messages before they are sent, then approves the order before it is placed. Rejecting the order places nothing.',
  ' <strong>Traceable runs:</strong> every step records which agent acted, and every decision records who approved it.',
  ' <strong>Tests:</strong> nine offline tests cover stock detection, drafting without sending, cheapest-quote selection, out-of-stock vendors, minimum-order warnings, both approval gates and API order rules. Voice calls and real vendor messaging are not built.'
+ ]
+ },
+
+ lit_review: {
+ title: 'Literature Review Agent (Prototype)',
+ period: 'Prototype, not hosted',
+ image: '',
+ fit: '',
+ badges: ['Multi-agent', 'Subagents', 'Research'],
+ tools: ['Python', 'FastAPI', 'Multi-agent orchestration', 'Human-in-the-loop', 'pytest'],
+ github: 'https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/lit-review-agent',
+ overview: 'A prototype research assistant that drafts a short literature review. Four subagents search, critique, read and write, and the reviewer confirms the source list before any writing starts. Every claim in the draft cites a source ID. The corpus is fictional sample abstracts, so it does not connect to real papers.',
+ metrics: [],
+ details: [
+ ' <strong>Subagents:</strong> Search ranks sources by topic match, Critique flags weak evidence from the record, Reader pulls the best-matching sentences, and Writer drafts the review with caveats.',
+ ' <strong>Human checkpoint:** the reviewer can untick sources before writing. Excluded sources are never cited.',
+ ' <strong>Citation rule:** every claim in the draft ends with a source ID, and a test checks this.',
+ ' <strong>Tests:</strong> eight offline tests cover ranking, critique flags, the source checkpoint, exclusions, citation format, invalid input and the API. The corpus is fictional and not connected to real papers.'
  ]
  },
 };

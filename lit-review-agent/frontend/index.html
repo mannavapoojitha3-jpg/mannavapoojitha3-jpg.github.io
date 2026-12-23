@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Literature Review Agent: live demo</title>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --text:#1c2233; --muted:#5b6478; --line:#dde1ec; --accent:#4a4fd1; --warn:#a86400; --bad:#b42318; --ok:#1d7f4e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#10131d; --card:#181d2b; --text:#e7ebf5; --muted:#9aa3ba; --line:#2b3347; --accent:#9ea3ff; } }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .card h2 { font-size:1rem; margin:0 0 10px; }
+  input { width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:9px 14px; font:inherit; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:.8rem; font-weight:600; color:#fff; background:var(--muted); }
+  .awaiting_source_review { background:var(--warn); } .draft_ready, .completed { background:var(--ok); } .error { background:var(--bad); }
+  .src { border-top:1px solid var(--line); padding:8px 0; }
+  .flag { color:var(--warn); font-size:.85rem; }
+  .msg { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; margin:8px 0; font-size:.9rem; }
+  .err { color:#7a1a12; background:#fde8e6; }
+  pre { white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px; font-size:.9rem; }
+  .note { font-size:.8rem; color:var(--muted); }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; vertical-align:middle; margin-right:6px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Literature Review Agent</h1>
+  <p class="sub">Subagents search, critique, read and write a short review. You confirm the source list before anything is written. All sources are fictional sample abstracts, not real papers.</p>
+
+  <div class="card">
+    <h2>1. Enter a topic</h2>
+    <div class="row">
+      <input id="topic" value="retrieval augmented generation evaluation" aria-label="Topic">
+      <button id="start">Find sources</button>
+    </div>
+    <div id="formMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Review</h2>
+    <div id="run"><span class="note">No review yet.</span></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let busy = false;
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(typeof body.detail === 'string' ? body.detail : 'Request failed (' + res.status + ')');
+  return body;
+}
+const post = (path, body) => api(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+function setBusy(on) { busy = on; document.querySelectorAll('button').forEach(b => b.disabled = on); }
+
+function renderRun(run) {
+  let sources = '';
+  if (run.candidates && run.candidates.length) {
+    sources = run.candidates.map(d => `
+      <div class="src"><label><input type="checkbox" class="keep" value="${esc(d.id)}" checked style="width:auto;margin-right:8px">
+        <strong>[${esc(d.id)}]</strong> ${esc(d.title)} (${esc(d.year)}, n=${esc(d.sample_size)}), match score ${esc(d.score)}</label>
+        ${(run.flags[d.id] || []).length ? `<div class="flag">${run.flags[d.id].map(esc).join(' · ')}</div>` : ''}</div>`).join('');
+  }
+  const action = run.status === 'awaiting_source_review'
+    ? `<div class="row" style="margin-top:12px"><input id="reviewer" placeholder="Your name" style="max-width:200px"><button id="confirm">Confirm sources and write review</button></div>` : '';
+  const draft = run.draft ? `<h2 style="margin-top:14px">Draft</h2><pre>${esc(run.draft)}</pre>` : '';
+  $('run').innerHTML = `
+    <div class="row"><span class="badge ${esc(run.status)}">${esc(run.status.replace(/_/g,' '))}</span><span class="note">review ${esc(run.id)}</span></div>
+    <p><strong>Status:</strong> ${esc(run.reason)}</p>
+    ${sources}${action}${draft}
+    <details style="margin-top:12px"><summary>Agent trace</summary><table>${(run.trace||[]).map(t => `<tr><td>${esc(t.agent)}</td><td>${esc(t.result)}</td></tr>`).join('')}</table></details>`;
+  if ($('confirm')) $('confirm').onclick = async () => {
+    const reviewer = $('reviewer').value.trim();
+    if (!reviewer) { $('formMsg').innerHTML = '<div class="msg err">Enter your name before confirming.</div>'; return; }
+    const exclude = [...document.querySelectorAll('.keep')].filter(c => !c.checked).map(c => c.value);
+    setBusy(true);
+    try { renderRun(await post(`/reviews/${run.id}/confirm-sources`, {reviewer, exclude})); $('formMsg').innerHTML = ''; }
+    catch (e) { $('formMsg').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+    setBusy(false);
+  };
+}
+
+$('start').onclick = async () => {
+  if (busy) return;
+  $('formMsg').innerHTML = '';
+  setBusy(true);
+  $('run').innerHTML = '<span class="spinner"></span>Subagents are searching and critiquing sources...';
+  try { renderRun(await post('/reviews', {topic: $('topic').value})); }
+  catch (e) { $('run').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
+  setBusy(false);
+};
+</script>
+</body>
+</html>
