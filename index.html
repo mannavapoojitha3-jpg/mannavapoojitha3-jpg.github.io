@@ -512,6 +512,22 @@ section + section{padding-top:0;}
         </div>
       </div>
 
+      <div class="proj-card reveal" onclick="openProject('kirana_agents')">
+        <div class="proj-img">
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;background:linear-gradient(135deg,#1e3d12,#3c7a2b);color:#f1f8ec;font-weight:700;font-size:1.1rem;text-align:center;padding:1rem;">Kirana Restock Agent<span style="font-weight:400;font-size:.8rem;opacity:.85;">Orchestrator → 4 subagents → owner approval</span></div>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-badges"><span class="badge badge-cyan">Multi-agent</span><span class="badge badge-blue">Subagents</span><span class="badge badge-gold">Retail</span></div>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">Kirana Restock Agent (Prototype)</div>
+          <div class="proj-desc">A multi-agent assistant for a neighbourhood shop. An orchestrator hands work to inventory, sourcing, pricing and ordering subagents. Vendor messages are drafted in Hinglish, and the owner approves them and the order before anything happens. Fictional data; vendor replies are simulated.</div>
+          <div class="proj-footer">
+            <div class="proj-view-btn">View Details <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+            <a href="https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/kirana-restock-agent" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="proj-view-btn" style="margin-left:1.2rem;">View code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+          </div>
+        </div>
+      </div>
+
       <div class="proj-card reveal" onclick="openProject('rag')">
         <div class="proj-img">
           <img src="images/projects/yt-rag-thumb.png" alt="RAG Bot" loading="lazy"/>
@@ -768,6 +784,24 @@ const projects = {
  ' <strong>Agent as MCP client:</strong> starts the server, lists its tools, and runs a rule-based planner. The planner requests missing prior authorization, drafts the reminder and sets the priority.',
  ' <strong>Human-in-the-loop:</strong> reminders wait for a staff name and an approve or reject decision. Each run keeps a trace of every MCP tool call.',
  ' <strong>Tests:</strong> eight local tests cover tool discovery, the send guardrail, prior-auth routing, approval, rejection and error handling. Data is fictional and in memory; the prototype is not deployed.'
+ ]
+ },
+
+ kirana_agents: {
+ title: 'Kirana Restock Agent (Prototype)',
+ period: 'Prototype, not hosted',
+ image: '',
+ fit: '',
+ badges: ['Multi-agent', 'Subagents', 'Retail'],
+ tools: ['Python', 'FastAPI', 'Multi-agent orchestration', 'Human-in-the-loop', 'pytest'],
+ github: 'https://github.com/mannavapoojitha3-jpg/mannavapoojitha3-jpg.github.io/tree/main/kirana-restock-agent',
+ overview: 'A prototype restock assistant for a small neighbourhood shop. An orchestrator delegates to four subagents, each with one job. It drafts polite Hinglish messages to vendors and compares their quotes, and it waits for the owner before any message is sent or any order is placed. All data is fictional and vendor replies are simulated.',
+ metrics: [],
+ details: [
+ ' <strong>Subagents:</strong> Inventory finds low stock, Sourcing drafts and records vendor exchanges, Pricing chooses the cheapest available quote and flags minimum-order problems, and Ordering drafts and places the purchase order.',
+ ' <strong>Two approval gates:</strong> the owner approves vendor messages before they are sent, then approves the order before it is placed. Rejecting the order places nothing.',
+ ' <strong>Traceable runs:</strong> every step records which agent acted, and every decision records who approved it.',
+ ' <strong>Tests:</strong> nine offline tests cover stock detection, drafting without sending, cheapest-quote selection, out-of-stock vendors, minimum-order warnings, both approval gates and API order rules. Voice calls and real vendor messaging are not built.'
  ]
  },
 };
